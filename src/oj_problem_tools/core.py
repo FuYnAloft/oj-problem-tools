@@ -96,9 +96,9 @@ class OjProblem[T, R](ABC):
 
             input_str = self.format_input(input_data, Random(f"{self.seed}:format:{i}"))
             output_str = self.format_output(output_data)
-            with open(f"{self.data_dir}/{i}.in", "w") as f:
+            with open(f"{self.data_dir}/{i}.in", "w", newline='\n') as f:
                 f.write(input_str)
-            with open(f"{self.data_dir}/{i}.out", "w") as f:
+            with open(f"{self.data_dir}/{i}.out", "w", newline='\n') as f:
                 f.write(output_str)
             print(f"\r测试用例 {i}（{count + 1}/{len(indices)}）已生成。", end="")
         print("\n所有测试用例均已生成。")
