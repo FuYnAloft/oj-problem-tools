@@ -79,6 +79,14 @@ class OjProblem[T, R](ABC):
         print_err_once("警告：输出数据不是字符串，将使用 str() 进行格式化。")
         return str(data)
 
+    def concat_seed(self, master_seed: str, purpose: str, index: int, extra: str | None = None):
+        """拼接用于随机数生成的种子"""
+        seed = f"{master_seed}:{purpose}:{index}"
+        if extra is not None:
+            seed += f":{extra}"
+        return seed
+
+
     @final
     def generate_all(self) -> None:
         """生成所有测试数据"""
@@ -86,7 +94,7 @@ class OjProblem[T, R](ABC):
         os.makedirs(self.data_dir, exist_ok=True)
         for count, i in enumerate(indices):
             for attempt in range(100):
-                input_data = self.generate(i, Random(f"{self.seed}:generate:{i}:{attempt}"))
+                input_data = self.generate(i, Random(self.concat_seed(self.seed, "generate", i, str(attempt))))
                 output_data = self.solve(input_data, i)
                 if output_data is not None:
                     break
@@ -94,7 +102,7 @@ class OjProblem[T, R](ABC):
                 print_err(f"\n测试用例 {i} 生成失败，尝试了 100 次仍未生成合理数据。")
                 continue
 
-            input_str = self.format_input(input_data, Random(f"{self.seed}:format:{i}"))
+            input_str = self.format_input(input_data, Random(self.concat_seed(self.seed, "format", i)))
             output_str = self.format_output(output_data)
             with open(f"{self.data_dir}/{i}.in", "w", newline='\n') as f:
                 f.write(input_str)
