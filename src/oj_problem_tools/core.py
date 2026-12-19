@@ -247,6 +247,45 @@ console.log('题目描述路径已复制到剪贴板。')
         print(f"题目描述已更新到 OpenJudge，题目 ID: {self.problem_id}。")
 
     @final
+    def upload_cases(self) -> None:
+        """上传测试数据到 OpenJudge"""
+        print("正在上传测试数据到 OpenJudge。")
+        load_dotenv(find_dotenv())
+        email = os.getenv("OJ_EMAIL")
+        password = os.getenv("OJ_PASSWORD")
+        if email is None or password is None:
+            print_err("请在 .env 文件中设置 OJ_EMAIL 和 OJ_PASSWORD。")
+            return
+        if self.group_slug is None or self.problem_id is None:
+            print_err("请在子类中设置 group_slug 和 problem_id。")
+            return
+        paths = sorted(p for p in Path(self.data_dir).iterdir() if p.suffix in (".in", ".out"))
+        if not paths:
+            print_err(f"在 {self.data_dir} 中没有找到测试数据。")
+            return
+
+        client = OjClient()
+        try:
+            client.login(email, password)
+        except Exception as e:
+            print_err(f"登录失败：{e}")
+            return
+        try:
+            params = client.get_upload_params(self.group_slug, self.problem_id)
+        except Exception as e:
+            print_err(f"获取上传参数失败：{e}")
+            return
+
+        for count, path in enumerate(paths):
+            try:
+                client.upload_case_file(self.group_slug, params, path)
+            except Exception as e:
+                print_err(f"\n测试数据 {path.name} 上传失败：{e}")
+                return
+            print(f"\r测试数据 {path.name}（{count + 1}/{len(paths)}）已上传。", end="")
+        print(f"\n所有测试数据均已上传到 OpenJudge，题目 ID: {self.problem_id}。")
+
+    @final
     def _auto_run(self) -> None:
         """自动运行生成和测试"""
         print("自动运行：正在生成测试用例并测试标准解。")
