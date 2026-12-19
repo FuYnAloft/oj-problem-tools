@@ -15,7 +15,6 @@ from random import Random
 from typing import final, Self
 
 import pyperclip
-from dotenv import load_dotenv, find_dotenv
 
 from .oj_inject import generate_injection_script, generate_request_values
 from .oj_upload import OjClient
@@ -223,39 +222,27 @@ console.log('题目描述路径已复制到剪贴板。')
         print(f"已生成题目描述注入脚本，并复制到剪贴板。")
 
     @final
-    def update_problem(self) -> None:
+    def update_problem(self, client: OjClient | None = None) -> None:
         """更新题目描述到 OpenJudge"""
         print("正在更新题目描述到 OpenJudge。")
-        load_dotenv(find_dotenv())
-        email = os.getenv("OJ_EMAIL")
-        password = os.getenv("OJ_PASSWORD")
-        if email is None or password is None:
-            print_err("请在 .env 文件中设置 OJ_EMAIL 和 OJ_PASSWORD。")
-            return
         if self.group_slug is None or self.problem_id is None:
             print_err("请在子类中设置 group_slug 和 problem_id。")
             return
-        client = OjClient()
-        try:
-            client.login(email, password)
-        except Exception as e:
-            print_err(f"登录失败：{e}")
-            return
+        if client is None:
+            try:
+                client = OjClient.from_env()
+            except Exception as e:
+                print_err(f"登录失败：{e}")
+                return
         md = self.get_description()
         values = generate_request_values(md)
         client.update_existing_problem(self.group_slug, self.problem_id, values)
         print(f"题目描述已更新到 OpenJudge，题目 ID: {self.problem_id}。")
 
     @final
-    def upload_cases(self) -> None:
+    def upload_cases(self, client: OjClient | None = None) -> None:
         """上传测试数据到 OpenJudge"""
         print("正在上传测试数据到 OpenJudge。")
-        load_dotenv(find_dotenv())
-        email = os.getenv("OJ_EMAIL")
-        password = os.getenv("OJ_PASSWORD")
-        if email is None or password is None:
-            print_err("请在 .env 文件中设置 OJ_EMAIL 和 OJ_PASSWORD。")
-            return
         if self.group_slug is None or self.problem_id is None:
             print_err("请在子类中设置 group_slug 和 problem_id。")
             return
@@ -264,12 +251,12 @@ console.log('题目描述路径已复制到剪贴板。')
             print_err(f"在 {self.data_dir} 中没有找到测试数据。")
             return
 
-        client = OjClient()
-        try:
-            client.login(email, password)
-        except Exception as e:
-            print_err(f"登录失败：{e}")
-            return
+        if client is None:
+            try:
+                client = OjClient.from_env()
+            except Exception as e:
+                print_err(f"登录失败：{e}")
+                return
         try:
             params = client.get_upload_params(self.group_slug, self.problem_id)
         except Exception as e:

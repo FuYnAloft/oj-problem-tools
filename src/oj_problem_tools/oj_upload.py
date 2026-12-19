@@ -1,8 +1,10 @@
+import os
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 import requests
+from dotenv import find_dotenv, load_dotenv
 
 _UPLOAD_PARAMS_PATTERN = re.compile(
     r"'folder'\s*:\s*'([^']+)'\s*,\s*'timestamp'\s*:\s*'([^']+)'\s*,\s*'token'\s*:\s*'([^']+)'"
@@ -12,6 +14,18 @@ _UPLOAD_PARAMS_PATTERN = re.compile(
 class OjClient:
     def __init__(self):
         self.session = requests.Session()
+
+    @classmethod
+    def from_env(cls) -> Self:
+        """使用 .env 中的凭据登录并返回客户端"""
+        load_dotenv(find_dotenv())
+        email = os.getenv('OJ_EMAIL')
+        password = os.getenv('OJ_PASSWORD')
+        if email is None or password is None:
+            raise RuntimeError('请在 .env 文件中设置 OJ_EMAIL 和 OJ_PASSWORD。')
+        client = cls()
+        client.login(email, password)
+        return client
 
     def login(self, email: str, password: str):
         resp = self.session.post(
